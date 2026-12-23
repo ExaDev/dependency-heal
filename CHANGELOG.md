@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/ExaDev/dependency-heal/compare/v1.0.11...v1.1.0) (2026-12-23)
+
+### Features
+
+- let a caller choose the runner label ([1841fac](https://github.com/ExaDev/dependency-heal/commit/1841fac3eb4f9d16fab4c18143174c2b200c6562))
+
 ## [1.0.11](https://github.com/ExaDev/dependency-heal/compare/v1.0.10...v1.0.11) (2026-10-31)
 
 ### Continuous Integration
