@@ -56,10 +56,11 @@ This workflow originally lived in `ExaDev/.github`, shared across the documents.
 
 ## Inputs
 
-| Input       | Type    | Default     | Description                                                                                                                                                      |
-| ----------- | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app-id`    | string  | `"4473709"` | GitHub App ID to authenticate as for the branch push, PR, and merge.                                                                                             |
-| `workspace` | boolean | `false`     | Set true when the caller repo is itself a pnpm workspace, so the bump runs recursively across every member `package.json` instead of assuming a single root one. |
+| Input       | Type    | Default         | Description                                                                                                                                                      |
+| ----------- | ------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app-id`    | string  | `"4473709"`     | GitHub App ID to authenticate as for the branch push, PR, and merge.                                                                                             |
+| `workspace` | boolean | `false`         | Set true when the caller repo is itself a pnpm workspace, so the bump runs recursively across every member `package.json` instead of assuming a single root one. |
+| `runs-on`   | string  | `ubuntu-latest` | Runner label every job runs on, for a caller that uses self-hosted runners.                                                                                      |
 
 ## Secrets
 

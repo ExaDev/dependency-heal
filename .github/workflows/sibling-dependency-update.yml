@@ -29,6 +29,10 @@ on:
         description: "GitHub App ID to authenticate as for the branch push, PR, and merge."
         type: string
         default: "4473709"
+      runs-on:
+        description: "Runner label every job runs on, for a caller that uses self-hosted runners."
+        type: string
+        default: "ubuntu-latest"
       workspace:
         description: "Set true when the caller repo is itself a pnpm workspace, so the bump runs recursively across every member package.json instead of assuming a single root package.json."
         type: boolean
@@ -45,7 +49,7 @@ permissions:
 jobs:
   bump-and-open-pr:
     if: github.event_name == 'repository_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 35
     # Several releases of the same sibling package publishing within seconds of each other each fire their own repository_dispatch event, and GitHub runs one bump-and-open-pr job per event fully in parallel. The "close any other open sibling-update/<package>-* PR before opening this one" step later in this job reads a live snapshot of currently-open PRs -- under real concurrency, every run in the burst takes that snapshot before any of the others have created their own PR, so none of them see anything to close and all survive side by side, exactly the symptom the close-then-create step exists to prevent. Confirmed directly against novus-power/hive: a burst of pdf-codec releases fired nine repository_dispatch-triggered runs within 8 seconds of each other, and all nine PRs survived.
     #
@@ -228,7 +232,7 @@ jobs:
 
   discover-stranded-prs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     # Fast git operations only, never a CI wait (that's wait-and-merge-healed-prs below) -- 20 minutes is headroom for a full backlog of stranded PRs each paying a cold `pnpm add`/`update` install (tens of seconds apiece, observed directly), not a budget for any of them to actually finish CI.
     timeout-minutes: 20
     outputs:
@@ -448,7 +452,7 @@ jobs:
   wait-and-merge-healed-prs:
     needs: discover-stranded-prs
     if: needs.discover-stranded-prs.outputs.matrix != '[]' && needs.discover-stranded-prs.outputs.matrix != ''
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     # 30 minutes of polling (below) plus setup headroom -- matches bump-and-open-pr's own single-PR merge job, now run once per healed branch instead of serialised behind every other candidate in discover-stranded-prs.
     timeout-minutes: 35
     strategy:
