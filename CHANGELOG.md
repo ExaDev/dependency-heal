@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/ExaDev/dependency-heal/compare/v1.1.0...v1.1.1) (2026-12-26)
+
+### Bug Fixes
+
+- keep waiting on a pull request when a check-runs read fails ([6b7bf9f](https://github.com/ExaDev/dependency-heal/commit/6b7bf9fe38268f7b7b8f2888586ba201381fc269))
+
 ## [1.1.0](https://github.com/ExaDev/dependency-heal/compare/v1.0.11...v1.1.0) (2026-12-23)
 
 ### Features
