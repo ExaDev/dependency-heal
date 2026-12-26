@@ -82,6 +82,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx turbo run lint
+      - run: node --test scripts/poll-loops.test.mjs
 
   format:
     name: Format

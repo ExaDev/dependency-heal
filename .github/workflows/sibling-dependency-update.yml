@@ -199,7 +199,7 @@ jobs:
           repo="${{ github.repository }}"
           # Any check-run, not one named a specific literal: the guard this step exists for (see this file's own header comment) is "at least one check-run has appeared against the head commit", not "a check-run of a particular name has". Filtering on a hardcoded name silently degrades this to a no-op for any caller whose CI doesn't happen to have a job with that exact name -- e.g. novus-power/hive's own CI has no check named exactly "Test" at all ("Test (unit)", "Test (integration)", etc.), so a name filter here would never once succeed against its real PRs.
           for _attempt in $(seq 1 30); do
-            found=$(gh api "repos/${repo}/commits/${head_sha}/check-runs" --jq '.check_runs | length')
+            found=$(gh api "repos/${repo}/commits/${head_sha}/check-runs" --jq '.check_runs | length') || found=0
             if [ "$found" -gt 0 ]; then
               echo "A check-run has registered."
               exit 0
@@ -216,7 +216,12 @@ jobs:
           head_sha="${{ steps.pr.outputs.head_sha }}"
           repo="${{ github.repository }}"
           for _attempt in $(seq 1 90); do
-            pending=$(gh api "repos/${repo}/commits/${head_sha}/check-runs" --paginate --jq '[.check_runs[] | select(.conclusion == null)] | length')
+            # A dropped connection must not end the wait: the next poll reads again.
+            if ! pending=$(gh api "repos/${repo}/commits/${head_sha}/check-runs" --paginate --jq '[.check_runs[] | select(.conclusion == null)] | length'); then
+              echo "::warning::Could not read the check-runs, polling again."
+              sleep 20
+              continue
+            fi
             if [ "$pending" -eq 0 ]; then
               echo "Every check-run has concluded. Attempting a rebase-merge -- see this file's own header comment for why this doesn't pre-judge every check-run's own conclusion first."
               if gh pr merge --rebase "$pr_url"; then
@@ -481,7 +486,7 @@ jobs:
 
           # Any check-run, not one named a specific literal -- see the same guard's own comment in bump-and-open-pr above.
           for _attempt in $(seq 1 30); do
-            found=$(gh api "repos/${{ github.repository }}/commits/${head_sha}/check-runs" --jq '.check_runs | length')
+            found=$(gh api "repos/${{ github.repository }}/commits/${head_sha}/check-runs" --jq '.check_runs | length') || found=0
             if [ "$found" -gt 0 ]; then
               break
             fi
@@ -489,7 +494,12 @@ jobs:
           done
 
           for _poll in $(seq 1 90); do
-            pending=$(gh api "repos/${{ github.repository }}/commits/${head_sha}/check-runs" --paginate --jq '[.check_runs[] | select(.conclusion == null)] | length')
+            # A dropped connection must not end the wait: the next poll reads again.
+            if ! pending=$(gh api "repos/${{ github.repository }}/commits/${head_sha}/check-runs" --paginate --jq '[.check_runs[] | select(.conclusion == null)] | length'); then
+              echo "::warning::Could not read the check-runs, polling again."
+              sleep 20
+              continue
+            fi
             if [ "$pending" -eq 0 ]; then
               # See this file's own header comment: the merge attempt itself, not an enumeration of every check-run's conclusion, is what decides mergeability -- GitHub's required-status-checks list is the actual authority, and a non-required check-run failing here (a review bot, say) must never strand the PR the way it used to.
               gh pr merge --rebase "$pr_url" || echo "::warning::merge of ${pr_url} failed -- leaving it open for the next discover-stranded-prs run to retry"
